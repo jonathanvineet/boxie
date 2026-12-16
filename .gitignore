@@ -1,0 +1,22 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# Node / Next.js (web/ has its own .gitignore too)
+node_modules/
+.next/
+.vercel/
+*.tsbuildinfo
+next-env.d.ts
+
+# Generated outputs (rebuild with the scripts; see README)
+box_v1_out/
+box_v2_out/
+design_v3/
+servo_box_design.zip
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four-compartment servo box</title>
+<meta name="claude:search" content="Interactive 3D model of a 240 by 100 by 350 mm box with a centre partition and four compartments, opened by sliding plates. On each layer one servo lies on a wheeled carriage and drives itself along a fixed rack, pushing the left plate under or the right plate over the other. Press a compartment to watch the carriage, pinion and plates move. Looks like an engineering drawing: concrete grey parts, one safety-yellow plate, see-through walls.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#1a1a19);--ink:light-dark(#111,#ececea);--mut:light-dark(#5b5b57,#a3a39e);--plane:light-dark(#d8d8d4,#2a2a28);--line:light-dark(#c4c4bf,#3a3a37);--y:#ffe600}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;min-height:100vh}
+#stage{position:relative;min-height:60vh;background:var(--plane)}
+canvas{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
+.tag{position:absolute;font-size:13px;line-height:1.2;padding:3px 7px;background:var(--bg);border:1px solid var(--line);pointer-events:none;white-space:nowrap;transform:translate(-50%,-100%)}
+aside{padding:28px 24px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:22px}
+h1{font-weight:500;font-size:32px;line-height:1.05;margin:0}
+h2{font-size:16px;font-weight:700;margin:0 0 8px}
+p{margin:0;color:var(--mut)}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+button{font:inherit;font-size:15px;min-height:44px;padding:8px 10px;border:1px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{background:var(--plane)}
+button[aria-pressed=true]{background:var(--y);color:#111;border-color:#111}
+button:focus-visible,input:focus-visible{outline:3px solid var(--y);outline-offset:2px}
+label{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer}
+input[type=checkbox]{width:20px;height:20px;accent-color:#111}
+dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:15px}
+dt{color:var(--mut)}dd{margin:0}
+.big{font-size:28px;font-weight:500;line-height:1}
+.state{font-size:15px;color:var(--mut);min-height:24px}
+@media(max-width:900px){main{grid-template-columns:1fr}#stage{height:62vh}aside{border-left:0;border-top:1px solid var(--line)}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <div id="stage"><div id="load">Loading model…</div></div>
+  <aside>
+    <div>
+      <h1>Four-compartment servo box</h1>
+      <p style="margin-top:10px">240 × 100 × 350 mm with a centre partition. On each layer, one servo lies flat on a carriage and drives itself along a fixed rack, with the back of the carriage on an MGN9 linear rail. Driving right, it pushes the left plate <em>under</em> the right one; driving left, it pushes the right plate <em>over</em> the left one. Magnets pull the plate back shut. Every wheel runs between guard rails.</p>
+    </div>
+    <div>
+      <h2>Top layer</h2>
+      <div class="row"><button data-d="top" data-s="L">Open top-left</button><button data-d="top" data-s="R">Open top-right</button></div>
+    </div>
+    <div>
+      <h2>Bottom layer</h2>
+      <div class="row"><button data-d="mid" data-s="L">Open bottom-left</button><button data-d="mid" data-s="R">Open bottom-right</button></div>
+    </div>
+    <div class="state" id="state">All four compartments closed.</div>
+    <div>
+      <label><input type="checkbox" id="walls" checked> Show walls</label>
+      <label><input type="checkbox" id="tags" checked> Show labels</label>
+    </div>
+    <div>
+      <div class="big">86 mm</div>
+      <p>of each 114 mm compartment opens: 1.37 turns of a 20-tooth pinion, about 1.6 s at 50 rpm</p>
+    </div>
+    <dl>
+      <dt>Servos</dt><dd>2 × MG995 360°, one per layer, lying flat</dd>
+      <dt>Guide</dt><dd>MGN9H block on a 230 mm rail, back wall</dd>
+      <dt>Stops</dt><dd>3 hall sensors per layer: left, home, right</dd>
+      <dt>Pinion</dt><dd>module 1, 20 teeth, 6 mm face, pitch roller</dd>
+      <dt>Wheels</dt><dd>16 × 623ZZ on 3 mm dowels, in guard rails</dd>
+      <dt>Couplers</dt><dd>4 × 4×3 mm magnets on steel set screws</dd>
+      <dt>Push force</dt><dd>0.7–5 N needed, 28 N available</dd>
+      <dt>Compartments</dt><dd>114 wide; lower 146, upper 100 tall</dd>
+    </dl>
+  </aside>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.147.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+const TRAVEL = 86.25, PIN_R = 10, PIN_X = -10.15, SHAFT_Z = 15;
+const Z0 = {mid: 150, top: 300};
+const stage = document.getElementById('stage');
+const load = document.getElementById('load');
+const stateEl = document.getElementById('state');
+
+const renderer = new THREE.WebGLRenderer({antialias: true, alpha: true});
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+stage.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+const cam = new THREE.PerspectiveCamera(35, 1, 1, 5000);
+cam.position.set(380, 420, 520);
+const ctl = new THREE.OrbitControls(cam, renderer.domElement);
+ctl.target.set(0, 190, -50);
+ctl.enableDamping = true;
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8a85, 0.85));
+const sun = new THREE.DirectionalLight(0xffffff, 0.75); sun.position.set(300, 600, 400); scene.add(sun);
+
+const root = new THREE.Group(); root.rotation.x = -Math.PI / 2; scene.add(root);  // CAD Z-up -> Y-up
+const mat = {
+  fixed: new THREE.MeshStandardMaterial({color: 0xbdbdb8, roughness: .8}),
+  L: new THREE.MeshStandardMaterial({color: 0xffe600, roughness: .6}),
+  R: new THREE.MeshStandardMaterial({color: 0x3a3a38, roughness: .6}),
+  car: new THREE.MeshStandardMaterial({color: 0xf2f2ee, roughness: .7}),
+  dark: new THREE.MeshStandardMaterial({color: 0x161616, roughness: .5}),
+  wheel: new THREE.MeshStandardMaterial({color: 0x8d8d88, metalness: .6, roughness: .35}),
+  shell: new THREE.MeshStandardMaterial({color: 0xd8d8d4, transparent: true, opacity: .16, depthWrite: false, side: THREE.DoubleSide}),
+};
+const decks = {top: {c: 0, goal: 0, g: {}}, mid: {c: 0, goal: 0, g: {}}};
+const shells = [];
+
+function geo(b64) {
+  const bin = atob(b64), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(u.buffer), 3));
+  g.computeVertexNormals();
+  return g;
+}
+
+function build(parts) {
+  for (const [name, b64] of Object.entries(parts)) {
+    const g = geo(b64);
+    if (!/^(mid|top)_/.test(name)) {
+      if (name.startsWith('partition')) { root.add(new THREE.Mesh(g, mat.fixed)); continue; }
+      const m = new THREE.Mesh(g, mat.shell); root.add(m); shells.push(m);
+      const e = new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), new THREE.LineBasicMaterial({color: 0x777773, transparent: true, opacity: .55}));
+      root.add(e); shells.push(e);
+      continue;
+    }
+    const [deck, ...rest] = name.split('_'), part = rest.join('_'), d = decks[deck];
+    const grp = k => d.g[k] || (d.g[k] = new THREE.Group(), root.add(d.g[k]), d.g[k]);
+    if (part === 'pinion') {
+      const pz = Z0[deck] + SHAFT_Z;
+      g.translate(-PIN_X, 0, -pz);
+      const piv = new THREE.Group(); piv.position.set(PIN_X, 0, pz);
+      piv.add(new THREE.Mesh(g, mat.dark)); grp('car').add(piv); d.g.pin = piv; continue;
+    }
+    const mm = part === 'servo' || part === 'mgn_block' ? mat.dark : part === 'mgn_rail' ? mat.wheel : part.includes('wheels') ? mat.wheel :
+               part === 'plate_L' ? mat.L : part === 'plate_R' ? mat.R : part === 'carriage' ? mat.car : mat.fixed;
+    const m = new THREE.Mesh(g, mm);
+    if (['carriage', 'mgn_block', 'servo'].includes(part)) grp('car').add(m);
+    else if (part.endsWith('_L')) grp('L').add(m);
+    else if (part.endsWith('_R')) grp('R').add(m);
+    else root.add(m);
+  }
+}
+
+// labels at CAD coordinates (top deck, z offset 300)
+const tags = [
+  ['Top-left lid', -60, 40, 346], ['Top-right lid', 60, 50, 350],
+  ['Shuttle servo on carriage', 18, 40, 327], ['Fixed rack + pitch roller', -70, 8, 305],
+  ['MGN9 rail (back wall)', -60, 92, 310], ['Wheels between guard rails', 100, 13, 340],
+  ['Centre partition', 0, 50, 250], ['Bottom-left', -58, 50, 75], ['Bottom-right', 58, 50, 75],
+].map(([t, x, y, z]) => {
+  const el = document.createElement('div'); el.className = 'tag'; el.textContent = t; stage.appendChild(el);
+  return {el, p: new THREE.Vector3(x, y, z)};
+});
+
+function place() {
+  const showTags = document.getElementById('tags').checked;
+  const w = stage.clientWidth, h = stage.clientHeight, v = new THREE.Vector3();
+  for (const t of tags) {
+    v.copy(t.p).applyMatrix4(root.matrixWorld).project(cam);
+    const on = showTags && v.z < 1;
+    t.el.style.display = on ? '' : 'none';
+    if (on) { t.el.style.left = (v.x * .5 + .5) * w + 'px'; t.el.style.top = (-v.y * .5 + .5) * h + 'px'; }
+  }
+}
+
+function resize() {
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe(stage);
+
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SPEED = TRAVEL / 1.6;  // mm/s, ~50 rpm
+let last = performance.now();
+function tick(now) {
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  for (const d of Object.values(decks)) {
+    const tgt = d.goal * TRAVEL;
+    if (reduce) d.c = tgt; else d.c += Math.sign(tgt - d.c) * Math.min(Math.abs(tgt - d.c), SPEED * dt);
+    // the carriage pushes: the left plate follows it right, the right plate follows it left
+    if (d.g.car) d.g.car.position.x = d.c;
+    if (d.g.L) d.g.L.position.x = Math.max(d.c, 0);
+    if (d.g.R) d.g.R.position.x = Math.min(d.c, 0);
+    if (d.g.pin) d.g.pin.rotation.y = d.c / PIN_R;   // rolls on the rack
+  }
+  ctl.update(); renderer.render(scene, cam); place();
+  requestAnimationFrame(tick);
+}
+
+function status() {
+  const n = {top: 'top', mid: 'bottom'}, out = [];
+  for (const [k, d] of Object.entries(decks)) if (d.goal) out.push(`${n[k]}-${d.goal > 0 ? 'left' : 'right'} open`);
+  stateEl.textContent = out.length ? out.join(' · ') : 'All four compartments closed.';
+}
+
+const names = {L: 'left', R: 'right'}, lay = {top: 'top', mid: 'bottom'};
+document.querySelectorAll('button[data-d]').forEach(b => b.addEventListener('click', () => {
+  const d = decks[b.dataset.d], want = b.dataset.s === 'L' ? 1 : -1;
+  d.goal = d.goal === want ? 0 : want;
+  document.querySelectorAll(`button[data-d=${b.dataset.d}]`).forEach(x => {
+    const on = d.goal === (x.dataset.s === 'L' ? 1 : -1);
+    x.setAttribute('aria-pressed', String(on));
+    x.textContent = (on ? 'Close ' : 'Open ') + lay[x.dataset.d] + '-' + names[x.dataset.s];
+  });
+  status();
+}));
+document.getElementById('walls').addEventListener('change', e => shells.forEach(m => m.visible = e.target.checked));
+document.getElementById('tags').addEventListener('change', place);
+document.querySelectorAll('button[data-d]').forEach(b => b.setAttribute('aria-pressed', 'false'));
+
+(async () => {
+  try {
+    const r = await fetch('parts.json');
+    const rd = r.body.getReader(); const chunks = []; let got = 0;
+    for (;;) {
+      const {done, value} = await rd.read(); if (done) break;
+      chunks.push(value); got += value.length;
+      load.textContent = `Loading model… ${(got / 1048576).toFixed(1)} MB`;
+    }
+    const all = new Uint8Array(got); let o = 0; for (const c of chunks) { all.set(c, o); o += c.length; }
+    build(JSON.parse(new TextDecoder().decode(all)));
+    load.remove(); resize(); requestAnimationFrame(tick);
+  } catch (e) { load.textContent = 'The model could not load. Reload the page to try again.'; }
+})();
+}
+</script>
+</body>
+</html>
