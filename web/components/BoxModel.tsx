@@ -46,7 +46,7 @@ export default function BoxModel({ world, speed, walls, onProgress, onReady }: {
   useEffect(() => {
     let alive = true;
     (async () => {
-      const r = await fetch("/parts.json");
+      const r = await fetch(`/parts.json?v=${P.meshVersion}`);
       const reader = r.body!.getReader();
       const chunks: Uint8Array[] = [];
       let got = 0;
