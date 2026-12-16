@@ -57,7 +57,8 @@ export default function Simulator() {
           <h1>Boxie simulator</h1>
           <p>
             240 × 100 × 350 mm, four compartments. One MG995 per layer drives its carriage along a fixed rack.
-            The carriage pushes the left plate under the right one, or the right plate over the left one.
+            A free idler on the carriage meshes a rack on each plate, so a plate moves twice as far as the carriage:
+            the left plate slides under the right one, or the right one over the left, opening {P.plateTravel} of 114 mm.
             Forces, speeds and stresses come from the CAD model and <code>physics.py</code>.
           </p>
         </header>
@@ -99,7 +100,7 @@ export default function Simulator() {
 
         <p className="foot">
           Servo: {limits.fStall.toFixed(0)} N at stall, {limits.fUsable.toFixed(0)} N usable, {limits.v0.toFixed(0)} mm/s unloaded.
-          Travel {P.travel} mm. The firmware stops at the hall sensors, or after 1.6× the expected travel time.
+          Carriage travel {P.travel} mm, plate travel {P.plateTravel} mm. The firmware stops at the hall sensors, or after 1.6× the expected travel time.
         </p>
       </aside>
     </main>
@@ -118,7 +119,7 @@ function DeckCard({ d, meta, go }: {
   meta: { id: DeckId; name: string; left: string; right: string };
   go: (id: DeckId, g: Goal) => void;
 }) {
-  const st = stresses(d.peakLoad);
+  const st = stresses(d.peakLoad, d.peakPlate);
   const moving = d.motor !== 0;
   const status = d.fault ?? d.note ??
     (moving ? `Moving ${d.motor > 0 ? "right" : "left"} toward ${d.goal === "home" ? "home" : d.goal === "L" ? `${meta.left} open` : `${meta.right} open`}`
@@ -141,11 +142,11 @@ function DeckCard({ d, meta, go }: {
         <dt>Carriage</dt><dd>{d.c.toFixed(1)} mm</dd>
         <dt>Speed</dt><dd>{Math.abs(d.v).toFixed(0)} mm/s</dd>
         <dt>Pinion</dt><dd>{((d.c / P.pinR) * 180 / Math.PI).toFixed(0)}°</dd>
-        <dt>Load now</dt><dd>{d.load.toFixed(2)} N</dd>
+        <dt>Plate open</dt><dd>{Math.max(d.dl, d.dr).toFixed(0)} mm</dd>
       </dl>
-      <Bar label="Peak push on the lug" value={d.peakLoad} max={limits.fStall} unit="N" mark={limits.fUsable} />
-      <Bar label="Lug stress (across layers)" value={Math.max(st.lugL, st.lugR)} max={st.plaZ} unit="MPa" />
-      <Bar label="Gear tooth stress" value={st.gear} max={st.plaXY} unit="MPa" />
+      <Bar label="Peak push by the carriage" value={d.peakLoad} max={limits.fStall} unit="N" mark={limits.fUsable} />
+      <Bar label="Drive pinion tooth stress" value={st.drive} max={st.plaXY} unit="MPa" />
+      <Bar label="Idler / plate rack tooth stress" value={st.idler} max={st.plaXY} unit="MPa" />
     </section>
   );
 }

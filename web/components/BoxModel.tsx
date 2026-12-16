@@ -29,7 +29,7 @@ const MAT = {
   item: new THREE.MeshStandardMaterial({ color: 0xd6127e, roughness: 0.6 }),
 };
 
-interface DeckGroups { L: THREE.Group; R: THREE.Group; car: THREE.Group; pin: THREE.Group }
+interface DeckGroups { L: THREE.Group; R: THREE.Group; car: THREE.Group; pin: THREE.Group; idl: THREE.Group }
 
 export default function BoxModel({ world, speed, walls, onProgress, onReady }: {
   world: React.RefObject<World>;
@@ -84,9 +84,10 @@ export default function BoxModel({ world, speed, walls, onProgress, onReady }: {
       }
       const id = m[1] as DeckId, part = m[2];
       const dg = (decks.current[id] ??= (() => {
-        const o = { L: new THREE.Group(), R: new THREE.Group(), car: new THREE.Group(), pin: new THREE.Group() };
+        const o = { L: new THREE.Group(), R: new THREE.Group(), car: new THREE.Group(), pin: new THREE.Group(), idl: new THREE.Group() };
         g.add(o.L, o.R, o.car);
-        o.car.add(o.pin);
+        o.car.add(o.pin, o.idl);
+        o.idl.position.set(0, P.idlY, 0);
         o.pin.position.set(P.pinX, 0, P.decks[id] + P.shaftZ);
         return o;
       })());
@@ -98,8 +99,11 @@ export default function BoxModel({ world, speed, walls, onProgress, onReady }: {
       else if (part === "plate_L") dg.L.add(new THREE.Mesh(geo, MAT.L));
       else if (part === "plate_R") dg.R.add(new THREE.Mesh(geo, MAT.R));
       else if (part === "wheels_L") dg.L.add(new THREE.Mesh(geo, MAT.steel));
-      else if (part === "wheels_R") dg.R.add(new THREE.Mesh(geo, MAT.steel));
-      else if (part === "mgn_rail") g.add(new THREE.Mesh(geo, MAT.steel));
+      else if (part === "idler") {
+        geo.translate(0, -P.idlY, 0);
+        dg.idl.add(new THREE.Mesh(geo, MAT.dark));
+      } else if (part === "idler_hw") dg.car.add(new THREE.Mesh(geo, MAT.steel));
+      else if (part === "mgn_rail" || part === "bearings" || part === "rod") g.add(new THREE.Mesh(geo, MAT.steel));
       else g.add(new THREE.Mesh(geo, MAT.fixed));
     }
     return g;
@@ -123,6 +127,7 @@ export default function BoxModel({ world, speed, walls, onProgress, onReady }: {
       g.L.position.x = d.dl;
       g.R.position.x = -d.dr;
       g.pin.rotation.y = d.c / P.pinR;          // rolls on the fixed rack
+      g.idl.rotation.z = (d.dl + d.dr) / (2 * P.idlR);   // free idler between the two plate racks
     }
     const ig = itemGroup.current;
     if (ig) {

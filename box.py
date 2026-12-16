@@ -1,4 +1,4 @@
-"""Two-layer, four-compartment servo box (v3): 240 x 100 x 350 mm.
+"""Two-layer, four-compartment servo box (v4): 240 x 100 x 350 mm.
 
     Z 300..350  TOP DECK     lid plates + one shuttle servo
     Z 200..300  upper layer: top-left | top-right   (centre partition)
@@ -6,14 +6,17 @@
     Z   0..150  lower layer: bottom-left | bottom-right
 
 Per deck:
-  * Two plates on 623ZZ wheels. Every wheel runs between two GUARD RAILS on its ledge.
-    L is 1 mm lower than R: L slides right UNDER R, R slides left OVER L.
+  * Two plates, each half the box wide (4 mm overlap over the partition). L is 1 mm lower than R:
+    L slides right UNDER R, R slides left OVER L. Each opens 110 of its 114 mm.
+  * The plates roll on 623ZZ bearings pinned into the front and back walls. L's back edge runs on
+    MR63 wheels along a 6 mm steel rod; cheeks either side of the rod are its guard rails.
+    Nothing fixed crosses the opening except the rack strip (front) and that rod (back).
   * ONE MG995 (360 deg) lies flat on a carriage. Its pinion rolls on a FIXED rack along the
-    front wall (a pitch roller on a strip sets the mesh depth); the back of the carriage is
-    bolted to an MGN9H block on an MGN9 rail on the back wall. The rail takes the yaw and
-    lift loads that physics.py shows would jam plastic wheels.
-  * The carriage pushes the L lug (driving right) or the R lug (driving left) with a finger.
-    4x3 mm magnets pull the plate back shut and let go at the end-wall stop.
+    front wall; the back of the carriage rides an MGN9H block on an MGN9 rail.
+  * DIFFERENTIAL: a free 16T idler on the carriage meshes a rack on L (one side) and a rack on
+    R (other side), so xL + xR = 2 x carriage. Driving right pushes L open and presses R
+    shut against its end wall; driving left does the opposite. Magnets in the end walls hold
+    the idle plate shut while the other one closes.
 
 Run:  .venv/bin/python box.py   -> design/ (STEP + print-ready STL + assembly STEP), collision report
 """
@@ -66,41 +69,57 @@ PIN_Y = (8.5, 8.5 + FACE)
 SV_BASE_Y = PIN_Y[1] + SV_HORN_TOP     # 61.5
 CR_W = 2.0
 CAR_HW = SV_TAB_L / 2 + CR_W           # 29.25
-TRAVEL = XI - CAR_HW - 0.5             # 86.25
 CAR_TOP = 27.0
 CAR_BACK_TOP = 23.0
 CAR_Z0 = SHAFT_Z - SV_W / 2 - 3        # 2.15
-FING_A_Y = (63.6, 68.5)
-FING_B_Y = (89.5, 94.3)              # ends 1.7 mm off the wall: hall sensors sit there
-FING_HW = 3.0
-FING_TOP = 31.0
 HAT_Z = (MGN_ZC + MGN_BLK_W / 2, MGN_ZC + MGN_BLK_W / 2 + 4)   # 20..24
-MAG_R = 2.1
+HAT_Y1 = YB - 1.7
 HALL_MAG_R = 1.6                     # 3 x 2 mm magnet in the hat, triggers the hall sensors
 HALL_Z = (HAT_Z[0] + HAT_Z[1]) / 2 + 0.25
-SPACER_OD = 5.0
 
-# ---------------- plates ----------------
-WHEEL_D, WHEEL_W, CHEEK_T = 10.0, 4.0, 1.5
-GUARD_T, GUARD_H, GUARD_CLR = 1.2, 2.0, 0.4      # 2 mm tall so the 5 mm axle spacers clear
-CHEEK_OFF = GUARD_CLR + GUARD_T + 0.4            # 2.0
-AXLE_PIN_D = 2.9                                 # 3 x 12 mm steel dowel pin (11 mm span), press fit
+# ---------------- plates + supports (v4) ----------------
+# Plates roll on 623ZZ bearings pinned into the front and back walls, so nothing fixed crosses
+# the opening except the rack strip (front) and one 6 mm steel rod (back).
 GAP = 0.5
 R_Z = (47.0, 50.0)
 L_Z = (43.0, 46.0)
-L_X = (-XI + GAP, 19.0)
-R_X = (-19.0, XI - GAP)
-L_WHEEL_ZC = L_Z[0] - 1 - WHEEL_D / 2            # 37
-R_WHEEL_ZC = R_Z[0] - 1 - WHEEL_D / 2            # 41
-R_WHEEL_Y = (11.0, 83.5)
-L_WHEEL_Y = (28.0, 70.5)
-L_Y = (21.5, 78.0)
-R_Y = (YF + 0.5, YB - 0.5)
-WHEEL_XS = (12.0, 95.0)
-LUG_T = 10.0
-L_LUG_Z0, R_LUG_Z0 = 24.0, 25.0
-TAB_X = 7.0
-MAG_Z = (max(L_LUG_Z0, R_LUG_Z0) + FING_TOP) / 2
+L_X = (-XI + GAP, 2.0)                   # plates are half the box; 4 mm overlap over the partition
+R_X = (-2.0, XI - GAP)
+PLATE_TRAVEL = 110.0                     # each plate opens 110 of the 114 mm compartment
+TRAVEL = PLATE_TRAVEL / 2                # carriage travel: the idler doubles it
+BRG_D, BRG_W = 10.0, 4.0                 # 623ZZ
+R_BRG_ZC = R_Z[0] - BRG_D / 2            # 42
+L_BRG_ZC = L_Z[0] - BRG_D / 2            # 38
+R_BRG_X = (-100.0, -60.0, -20.0, 20.0, 60.0, 100.0)
+L_BRG_X = (-110.0, -80.0, -40.0, 0.0, 40.0, 80.0, 110.0)
+RF_BRG_Y = (YF + 0.6, YF + 0.6 + BRG_W)  # 4.6..8.6, on a 0.6 mm boss
+RB_BRG_Y = (YB - 0.6 - BRG_W, YB - 0.6)  # 91.4..95.4
+L_Y = (RF_BRG_Y[1] + 0.4, 85.4)
+R_Y = (YF + GAP, YB - GAP)
+LF_BRG_Y = (L_Y[0] + 0.4, L_Y[0] + 0.4 + BRG_W)   # 9.4..13.4, on a wall boss
+BRG_PIN_D = 2.9                          # 3 mm dowel, press fit through the wall
+
+# idler differential at the back: xL + xR = 2 * carriage
+IDL_T, IDL_FACE = 16, 4.8
+IDL_R = MOD * IDL_T / 2                  # 8
+IDL_Y = YB - 17.0                        # 79
+IDL_Z = (24.6, 24.6 + IDL_FACE)          # 24.6..29.4, above the MGN hat
+R_RACK_Y = IDL_Y + IDL_R                 # 87, R rack pitch line, teeth face -Y
+L_RACK_Y = IDL_Y - IDL_R                 # 71, L rack pitch line, teeth face +Y
+RACK2_BASE = 2.5
+RACK_M = 5.5                             # rack runs this far past the contact range
+ROD_D, ROD_Y, ROD_ZC = 6.0, IDL_Y, 33.0  # L's back track; it also keeps the idler from lifting
+LW_D, LW_W = 6.0, 2.5                    # MR63ZZ wheels on L
+LW_ZC = ROD_ZC + ROD_D / 2 + LW_D / 2    # 39
+LW_X = (-105.0, -56.0, -7.0)
+CHEEK_T, CHEEK_CLR = 1.5, 0.4
+CHEEK_IN = ROD_D / 2 + CHEEK_CLR         # 3.4
+LW_SPACER = CHEEK_IN - LW_W / 2          # 2.15
+SPACER_OD = 5.0
+MAG_R = 2.1                              # 4 x 3 mm magnets hold the idle plate shut
+L_TAB_Y, R_TAB_Y = (40.0, 46.0), (86.2, 91.0)
+L_MAG = (43.0, 40.0)                     # (y, z) of the magnet in the tab and the strike screw
+R_MAG = (88.6, 41.5)
 
 INSERT_D, INSERT_L = 4.0, 5.7
 SCREW_D = 3.4
@@ -173,13 +192,12 @@ def rack_x(x0, x1, gap_x, face, base):
     return r.intersect(box(x0, x1, back - 1, tip + 1, 0, face))
 
 
-def guarded_ledge(x0, x1, y0, lane, z0, top):
-    """Ledge from y0 to the outer guard, with a guard rail each side of the wheel lane."""
-    y1 = lane + WHEEL_W + GUARD_CLR + GUARD_T
-    l = box(x0, x1, y0, y1, z0, top)
-    g1 = box(x0, x1, lane - GUARD_CLR - GUARD_T, lane - GUARD_CLR, top, top + GUARD_H)
-    g2 = box(x0, x1, lane + WHEEL_W + GUARD_CLR, y1, top, top + GUARD_H)
-    return l.union(g1).union(g2)
+def rack_y(x0, x1, gap_x, pitch_y, facing, z0, face=IDL_FACE, base=RACK2_BASE):
+    """Rack along X with its teeth facing +Y (facing=+1) or -Y (-1), pitch line at pitch_y, z0..z0+face."""
+    r = rack_x(x0, x1, gap_x, face, base)               # 2D teeth point +Y, extruded +Z
+    if facing < 0:
+        r = r.mirror("XZ")
+    return r.translate((0, pitch_y, z0))
 
 
 # ======================= carriage =======================
@@ -243,89 +261,76 @@ def carriage():
         for sz in (-1, 1):
             mp = mp.cut(cyl_y(sx * MGN_HOLES_BLK[0] / 2, MGN_FACE_Y - 5, 6, MGN_ZC + sz * MGN_HOLES_BLK[1] / 2, 1.7))
     c = c.union(mp)
-    c = c.union(box(-8, 8, MGN_FACE_Y - 4, FING_B_Y[1], HAT_Z[0] + 0.5, HAT_Z[1]))   # hat over block
-    c = c.union(box(-FING_HW, FING_HW, FING_B_Y[0], FING_B_Y[1], HAT_Z[0] + 0.5, FING_TOP))  # finger B
-    c = c.union(box(-FING_HW, FING_HW, FING_A_Y[0] - 2.1, FING_A_Y[1], zb, FING_TOP))         # finger A
-    c = c.cut(cyl_x(FING_HW - 3.2, 3.2, sum(FING_A_Y) / 2, MAG_Z, MAG_R))
-    c = c.cut(cyl_x(-FING_HW, 3.2, sum(FING_B_Y) / 2, MAG_Z, MAG_R))
-    c = c.cut(cyl_y(0, FING_B_Y[1] - 2.1, 2.2, HALL_Z, HALL_MAG_R))      # hall trigger magnet, faces the wall
-    return c
+    c = c.union(box(-8, 8, MGN_FACE_Y - 4, HAT_Y1, HAT_Z[0] + 0.5, HAT_Z[1]))        # hat over the block
+    c = c.cut(cyl_y(0, HAT_Y1 - 2.1, 2.2, HALL_Z, HALL_MAG_R))                         # hall trigger magnet
+    post = cq.Workplane("XY").circle(5.0).extrude(IDL_Z[0] - 0.2 - zb).translate((0, IDL_Y, zb))
+    c = c.union(post)                                                                  # idler post
+    return c.cut(cq.Workplane("XY").circle(BRG_PIN_D / 2).extrude(7).translate((0, IDL_Y, IDL_Z[0] - 0.2 - 6.5)))
+
+
+def idler():
+    """16T free gear, vertical axis, on a 623ZZ: meshes L's rack on one side and R's on the other."""
+    g = gear2d(IDL_T, IDL_FACE)
+    g = g.cut(cq.Workplane("XY").circle(BRG_D / 2).extrude(IDL_FACE).translate((0, 0, 0)))
+    g = g.union(cq.Workplane("XY").circle(BRG_D / 2).circle(BRG_D / 2 - 0.8).extrude(0.6))   # bearing seat lip
+    return g.translate((0, IDL_Y, IDL_Z[0]))
+
+
+def idler_hw():
+    b = cq.Workplane("XY").circle(BRG_D / 2).circle(1.5).extrude(BRG_W).translate((0, IDL_Y, IDL_Z[0] + 0.6))
+    pin = cq.Workplane("XY").circle(1.5).extrude(10).translate((0, IDL_Y, IDL_Z[0] - 0.2 - 6.5))
+    return b.union(pin)
 
 
 # ======================= plates =======================
-def truck(xc, lane, z_plate_bottom, zc):
-    c1 = box(xc - 5, xc + 5, lane - CHEEK_OFF - CHEEK_T, lane - CHEEK_OFF, zc - 3.5, z_plate_bottom)
-    c2 = box(xc - 5, xc + 5, lane + WHEEL_W + CHEEK_OFF, lane + WHEEL_W + CHEEK_OFF + CHEEK_T, zc - 3.5, z_plate_bottom)
-    t = c1.union(c2)
-    return t.cut(cyl_y(xc, lane - CHEEK_OFF - CHEEK_T - 1, WHEEL_W + 2 * (CHEEK_OFF + CHEEK_T) + 2, zc, AXLE_PIN_D / 2))
+TAB_T = 7.0
 
 
-def wheel(xc, lane, zc):
-    return cq.Workplane("XZ").circle(WHEEL_D / 2).circle(1.5).extrude(-WHEEL_W).translate((xc, lane, zc))
-
-
-def spacers(xc, lane, zc):
-    """2 mm spacers (3.2 ID x 5 OD) either side of the wheel."""
-    a = cyl_y(xc, lane - CHEEK_OFF, CHEEK_OFF, zc, SPACER_OD / 2)
-    return a.union(cyl_y(xc, lane + WHEEL_W, CHEEK_OFF, zc, SPACER_OD / 2))
-
-
-def axle_pin(xc, lane, zc):
-    """3 x 12 mm dowel across both cheeks: nothing sticks out past them."""
-    y0 = lane - CHEEK_OFF - CHEEK_T
-    return cyl_y(xc, y0, WHEEL_W + 2 * (CHEEK_OFF + CHEEK_T), zc, 1.5)
-
-
-def lug(x0, x1, y0, y1, zb, zt, gusset_dir):
-    """Push lug with a gusset on the side away from the finger."""
-    l = box(x0, x1, y0, y1, zb, zt)
-    ym = (y0 + y1) / 2
-    gx0, gx1 = (x1, x1 + 6) if gusset_dir > 0 else (x0 - 6, x0)
-    return l.union(box(gx0, gx1, ym - 1, ym + 1, zt - 8, zt))
+def mag_tab(ys, z0, z1, mag, end_x, into):
+    """Tab at a plate's outer end; an M3 x 6 steel set screw in its face is the strike for the wall magnet."""
+    x0, x1 = (end_x, end_x + TAB_T) if into > 0 else (end_x - TAB_T, end_x)
+    t = box(x0, x1, ys[0], ys[1], z0, z1)
+    return t.cut(cyl_x(end_x if into > 0 else end_x - 6.0, 6.0, mag[0], mag[1], 1.25))
 
 
 def l_plate():
     x0, x1 = L_X
     p = box(x0, x1, L_Y[0], L_Y[1], L_Z[0], L_Z[1])
-    for dx in WHEEL_XS:
-        for lane in L_WHEEL_Y:
-            p = p.union(truck(x0 + dx, lane, L_Z[0] + 0.5, L_WHEEL_ZC))
-    p = p.union(lug(FING_HW, FING_HW + LUG_T, FING_A_Y[0], FING_A_Y[1], L_LUG_Z0, L_Z[0] + 0.5, +1))
-    return p.cut(cyl_x(FING_HW, 5, sum(FING_A_Y) / 2, MAG_Z, 1.25))   # M3x4 steel set screw = magnet strike
+    # rack: teeth face +Y toward the idler, hung from the plate by a web
+    p = p.union(rack_y(-TRAVEL - RACK_M, RACK_M, 0.0, L_RACK_Y, +1, IDL_Z[0]))
+    back = L_RACK_Y - DED - RACK2_BASE
+    p = p.union(box(-TRAVEL - RACK_M, x1, back, L_RACK_Y - DED, IDL_Z[1] - 0.01, L_Z[0] + 0.5))
+    # back trucks: two cheeks straddle the rod (the guard rails), MR63ZZ wheel between them
+    for dx in LW_X:
+        for y0, y1 in ((ROD_Y - CHEEK_IN - CHEEK_T, ROD_Y - CHEEK_IN), (ROD_Y + CHEEK_IN, ROD_Y + CHEEK_IN + CHEEK_T)):
+            p = p.union(box(dx - 4, dx + 4, y0, y1, ROD_ZC - 1.5, L_Z[0] + 0.5))
+        p = p.cut(cyl_y(dx, ROD_Y - CHEEK_IN - CHEEK_T - 1, 2 * (CHEEK_IN + CHEEK_T) + 2, LW_ZC, BRG_PIN_D / 2))
+    p = p.union(mag_tab(L_TAB_Y, 37.0, L_Z[0] + 0.5, L_MAG, x0, +1))
+    return p
 
 
 def r_plate():
     x0, x1 = R_X
     p = box(x0, x1, R_Y[0], R_Y[1], R_Z[0], R_Z[1])
-    for dx in WHEEL_XS:
-        for lane in R_WHEEL_Y:
-            p = p.union(truck(x1 - dx, lane, R_Z[0] + 0.5, R_WHEEL_ZC))
-    p = p.union(lug(-FING_HW - LUG_T, -FING_HW, FING_B_Y[0], FING_B_Y[1], R_LUG_Z0, R_Z[0] + 0.5, -1))
-    return p.cut(cyl_x(-FING_HW - 5, 5, sum(FING_B_Y) / 2, MAG_Z, 1.25))
+    p = p.union(rack_y(-RACK_M, TRAVEL + RACK_M, 0.0, R_RACK_Y, -1, IDL_Z[0]))
+    back = R_RACK_Y + DED + RACK2_BASE
+    p = p.union(box(x0, TRAVEL + RACK_M, R_RACK_Y + DED, back, IDL_Z[1] - 0.01, R_Z[0] + 0.5))
+    p = p.union(mag_tab(R_TAB_Y, 37.0, R_Z[0] + 0.5, R_MAG, x1, -1))
+    return p
 
 
-def plate_hw(side):
+def l_wheels():
     out = None
-    for dx in WHEEL_XS:
-        for lane in (L_WHEEL_Y if side == "L" else R_WHEEL_Y):
-            xc, zc = (L_X[0] + dx, L_WHEEL_ZC) if side == "L" else (R_X[1] - dx, R_WHEEL_ZC)
-            w = wheel(xc, lane, zc).union(axle_pin(xc, lane, zc)).union(spacers(xc, lane, zc))
-            out = w if out is None else out.union(w)
+    for dx in LW_X:
+        w = cq.Workplane("XZ").circle(LW_D / 2).circle(1.5).extrude(-LW_W).translate((dx, ROD_Y - LW_W / 2, LW_ZC))
+        w = w.union(cyl_y(dx, ROD_Y - CHEEK_IN, LW_SPACER, LW_ZC, SPACER_OD / 2))
+        w = w.union(cyl_y(dx, ROD_Y + LW_W / 2, LW_SPACER, LW_ZC, SPACER_OD / 2))
+        w = w.union(cyl_y(dx, ROD_Y - CHEEK_IN - CHEEK_T, 2 * (CHEEK_IN + CHEEK_T), LW_ZC, 1.5))
+        out = w if out is None else out.union(w)
     return out
 
 
 # ======================= fixed deck parts =======================
-def front_rail():
-    lo_top = L_WHEEL_ZC - WHEEL_D / 2          # 32
-    hi_top = R_WHEEL_ZC - WHEEL_D / 2          # 36
-    lo = guarded_ledge(-XI, XI, YF, L_WHEEL_Y[0], lo_top - 4, lo_top)
-    hi = guarded_ledge(-XI, XI, YF, R_WHEEL_Y[0], lo_top, hi_top)
-    r = lo.union(hi)
-    for x in (-100, -50, 0, 50, 100):
-        r = r.cut(cyl_y(x, YF, INSERT_L, lo_top, INSERT_D / 2))
-    return r
-
-
 def fixed_rack():
     r = rack_x(-XI, XI, pin_x0(), PIN_Y[1] - PIN_Y[0] - 0.2, RACK_BASE)
     r = r.rotate((0, 0, 0), (1, 0, 0), 90).translate((0, PIN_Y[1] - 0.2, PITCH_Z))
@@ -336,28 +341,32 @@ def fixed_rack():
     return r
 
 
-def beam(lane, top):
-    """Guarded track spanning end wall to end wall, with screw tabs at both ends."""
-    y0, y1 = lane - GUARD_CLR - GUARD_T, lane + WHEEL_W + GUARD_CLR + GUARD_T
-    b = guarded_ledge(-XI, XI, y0, lane, top - 4, top)
-    for sx in (-1, 1):
-        x0 = XI - TAB_X if sx > 0 else -XI
-        b = b.union(box(x0, x0 + TAB_X, y0, y1, top - 4, top + 10))
-        b = b.cut(cyl_x(XI - INSERT_L if sx > 0 else -XI, INSERT_L, (y0 + y1) / 2, top + 5, INSERT_D / 2))
-    return b
+def bearing_y(x, y0, zc, pin_from):
+    b = cq.Workplane("XZ").circle(BRG_D / 2).circle(1.5).extrude(-BRG_W).translate((x, y0, zc))
+    p0, p1 = (pin_from, y0 + BRG_W - 0.3) if pin_from < y0 else (y0 + 0.3, pin_from)
+    return b.union(cyl_y(x, p0, p1 - p0, zc, 1.5))
 
 
-def l_beam():
-    return beam(L_WHEEL_Y[1], L_WHEEL_ZC - WHEEL_D / 2)
+def wall_bearings():
+    """Fixed 623ZZ rollers: R on front + back walls, L on front-wall bosses. 3 mm dowels from outside."""
+    out = None
+    for x in R_BRG_X:
+        for y0, wall in ((RF_BRG_Y[0], 0.0), (RB_BRG_Y[0], D)):
+            b = bearing_y(x, y0, R_BRG_ZC, wall)
+            out = b if out is None else out.union(b)
+    for x in L_BRG_X:
+        out = out.union(bearing_y(x, LF_BRG_Y[0], L_BRG_ZC, 0.0))
+    return out
 
 
-def r_beam():
-    return beam(R_WHEEL_Y[1], R_WHEEL_ZC - WHEEL_D / 2)
+def l_rod():
+    """6 mm steel rod, 239 mm: through the left end wall, 3 mm into the right one."""
+    return cyl_x(-W / 2, W - 1.0, ROD_Y, ROD_ZC, ROD_D / 2)
 
 
 def spacer():
-    """Axle spacer, 2 mm: one each side of every wheel (or buy 3x5x2 nylon spacers)."""
-    return cq.Workplane("XY").circle(SPACER_OD / 2).circle(1.65).extrude(CHEEK_OFF)
+    """Axle spacer, 2.1 mm: one each side of every MR63 wheel on L."""
+    return cq.Workplane("XY").circle(SPACER_OD / 2).circle(1.65).extrude(LW_SPACER - 0.05)
 
 
 def partition(z0, z1):
@@ -367,15 +376,25 @@ def partition(z0, z1):
 # ======================= shells =======================
 def wall_holes(s, z0):
     for x in (-100, -50, 0, 50, 100):
-        s = s.cut(cyl_y(x, -1, WALL + 2, z0 + L_WHEEL_ZC - WHEEL_D / 2, SCREW_D / 2))   # front rail
         s = s.cut(cyl_y(x, -1, WALL + 2, z0 - 2.0, SCREW_D / 2))                       # rack
     for x in rail_hole_xs():
         s = s.cut(cyl_y(x, YB - 1, WALL + 2, z0 + MGN_ZC, SCREW_D / 2))                # MGN rail
-    for lane, top in ((L_WHEEL_Y[1], L_WHEEL_ZC - WHEEL_D / 2), (R_WHEEL_Y[1], R_WHEEL_ZC - WHEEL_D / 2)):
-        ym = lane + WHEEL_W / 2
-        for sx in (-1, 1):
-            x0 = XI - 1 if sx > 0 else -W / 2 - 1
-            s = s.cut(cyl_x(x0, WALL + 2, ym, z0 + top + 5, SCREW_D / 2))               # beam tabs
+    for x in R_BRG_X:                                                                  # R rollers, 0.6 mm bosses
+        s = s.union(cyl_y(x, YF, 0.6, z0 + R_BRG_ZC, 2.8)).union(cyl_y(x, YB - 0.6, 0.6, z0 + R_BRG_ZC, 2.8))
+        s = s.cut(cyl_y(x, -1, YF + 0.6 + 1.01, z0 + R_BRG_ZC, BRG_PIN_D / 2))
+        s = s.cut(cyl_y(x, YB - 0.6 - 0.01, WALL + 2, z0 + R_BRG_ZC, BRG_PIN_D / 2))
+    for x in L_BRG_X:                                                                  # L rollers on bosses
+        zc = z0 + L_BRG_ZC
+        boss = box(x - 3.5, x + 3.5, YF - 0.01, LF_BRG_Y[0], zc - 3.5, zc + 3.5)
+        drop = LF_BRG_Y[0] - YF
+        wedge = (cq.Workplane("YZ").polyline([(YF - 0.01, zc - 3.5), (LF_BRG_Y[0], zc - 3.5), (YF - 0.01, zc - 3.5 - drop)])
+                 .close().extrude(7).translate((x - 3.5, 0, 0)))                    # 45 deg, prints without support
+        s = s.union(boss).union(wedge)
+        s = s.cut(cyl_y(x, -1, LF_BRG_Y[0] + 1.01, zc, BRG_PIN_D / 2))
+    s = s.cut(cyl_x(-W / 2 - 1, WALL + 2, ROD_Y, z0 + ROD_ZC, ROD_D / 2 + 0.1))      # rod: through the left wall
+    s = s.cut(cyl_x(XI - 0.01, 3.0, ROD_Y, z0 + ROD_ZC, ROD_D / 2 + 0.1))             # ... 3 mm into the right
+    s = s.cut(cyl_x(-XI - 3.2, 3.21, L_MAG[0], z0 + L_MAG[1], MAG_R))                # 4 x 3 magnet pockets
+    s = s.cut(cyl_x(XI - 0.01, 3.21, R_MAG[0], z0 + R_MAG[1], MAG_R))
     return s
 
 
@@ -428,22 +447,22 @@ def partition_upper():
 
 # ======================= assembly & checks =======================
 def deck_parts(z0):
-    """name -> (shape, kind). kind: fixed | L | R | C (carriage) | P (pinion)."""
+    """name -> (shape, kind). kind: fixed | L | R | C (carriage) | P (pinion) | I (idler)."""
     t = lambda s: s.translate((0, 0, z0))
     return {
-        "front_rail": (t(front_rail()), "fixed"),
         "fixed_rack": (t(fixed_rack()), "fixed"),
-        "l_beam": (t(l_beam()), "fixed"),
-        "r_beam": (t(r_beam()), "fixed"),
         "mgn_rail": (t(mgn_rail()), "fixed"),
+        "bearings": (t(wall_bearings()), "fixed"),
+        "rod": (t(l_rod()), "fixed"),
         "plate_L": (t(l_plate()), "L"),
-        "wheels_L": (t(plate_hw("L")), "L"),
+        "wheels_L": (t(l_wheels()), "L"),
         "plate_R": (t(r_plate()), "R"),
-        "wheels_R": (t(plate_hw("R")), "R"),
         "carriage": (t(carriage()), "C"),
         "mgn_block": (t(mgn_block()), "C"),
         "servo": (t(servo_dummy()), "C"),
+        "idler_hw": (t(idler_hw()), "C"),
         "pinion": (t(pinion_roller().translate((pin_x0(), 0, SHAFT_Z))), "P"),
+        "idler": (t(idler()), "I"),
     }
 
 
@@ -455,7 +474,9 @@ def vol(a, b):
 
 
 def pose(parts, z0, dl, dr):
-    dc = dl - dr
+    """dl: how far L has opened (moves +X), dr: how far R has opened (moves -X). Carriage = (dl - dr) / 2."""
+    c = (dl - dr) / 2
+    th = math.degrees((dl + dr) / (2 * IDL_R))
     px = pin_x0()
     out = {}
     for n, (s, k) in parts.items():
@@ -464,22 +485,25 @@ def pose(parts, z0, dl, dr):
         elif k == "R":
             s = s.translate((-dr, 0, 0))
         elif k == "C":
-            s = s.translate((dc, 0, 0))
+            s = s.translate((c, 0, 0))
         elif k == "P":
-            s = s.rotate((px, 0, z0 + SHAFT_Z), (px, 1, z0 + SHAFT_Z), math.degrees(dc / PIN_R)).translate((dc, 0, 0))
+            s = s.rotate((px, 0, z0 + SHAFT_Z), (px, 1, z0 + SHAFT_Z), math.degrees(c / PIN_R)).translate((c, 0, 0))
+        elif k == "I":
+            s = s.rotate((0, IDL_Y, 0), (0, IDL_Y, 1), th).translate((c, 0, 0))
         out[n] = (s, k)
     return out
 
 
-SKIP = {frozenset(p) for p in (("pinion", "fixed_rack"), ("pinion", "servo"))}
+MESH = {frozenset(p) for p in (("pinion", "fixed_rack"), ("idler", "plate_L"), ("idler", "plate_R"))}
+SKIP = MESH | {frozenset(p) for p in (("pinion", "servo"), ("idler", "idler_hw"))}
+STATES = [("closed", 0, 0), ("L half", PLATE_TRAVEL / 2, 0), ("L open", PLATE_TRAVEL, 0),
+          ("R half", 0, PLATE_TRAVEL / 2), ("R open", 0, PLATE_TRAVEL)]
 
 
 def check(parts, z0, label):
     bad = []
-    states = [("closed", 0, 0), ("L half", TRAVEL / 2, 0), ("L open", TRAVEL, 0),
-              ("R half", 0, TRAVEL / 2), ("R open", 0, TRAVEL)]
     names = list(parts)
-    for sname, dl, dr in states:
+    for sname, dl, dr in STATES:
         m = pose(parts, z0, dl, dr)
         for i, a in enumerate(names):
             for b in names[i + 1:]:
@@ -488,9 +512,11 @@ def check(parts, z0, label):
                 v = vol(m[a][0], m[b][0])
                 if v > 0.01:
                     bad.append(f"  [{label} {sname}] {a} x {b}: {v:.2f} mm3")
-        mv = vol(m["pinion"][0], m["fixed_rack"][0])
-        if mv > 0.01:
-            bad.append(f"  [{label} {sname}] pinion x fixed_rack (mesh): {mv:.3f} mm3")
+        for pair in MESH:
+            a, b = sorted(pair)
+            mv = vol(m[a][0], m[b][0])
+            if mv > 0.01:
+                bad.append(f"  [{label} {sname}] {a} x {b} (mesh): {mv:.3f} mm3")
     return bad
 
 
@@ -509,26 +535,25 @@ def flat(s, how):
 
 # name: (function, qty, orientation, how to print)
 PRINT = {
-    "shell_lower": (shell_lower, 1, "asis", "Floor on the bed. 4 walls, 15% infill, no supports."),
+    "shell_lower": (shell_lower, 1, "asis", "Floor on the bed. 4 walls, 15% infill. Roller bosses have 45 deg wedges: no supports."),
     "shell_upper": (shell_upper, 1, "asis", "Either rim on the bed. 4 walls, 15% infill, no supports."),
     "partition_lower": (partition_lower, 1, "side", "Flat. No supports."),
     "partition_upper": (partition_upper, 1, "side", "Flat. No supports."),
-    "front_rail": (front_rail, 2, "asis", "Flat bottom down, guard rails up. No supports."),
     "fixed_rack": (fixed_rack, 2, "back", "Wall face down so the teeth print as vertical walls. 100% infill."),
-    "l_beam": (l_beam, 2, "asis", "Flat bottom down. No supports."),
-    "r_beam": (r_beam, 2, "asis", "Flat bottom down. No supports."),
-    "plate_L": (l_plate, 2, "flip", "Top face down, cheeks and lug up. 4 walls, 40% infill, no supports."),
-    "plate_R": (r_plate, 2, "flip", "Top face down, cheeks and lug up. 4 walls, 40% infill, no supports."),
+    "plate_L": (l_plate, 2, "flip", "Top face down; rack, cheeks and tab up. 4 walls, 40% infill, no supports."),
+    "plate_R": (r_plate, 2, "flip", "Top face down; rack and tab up. 4 walls, 40% infill, no supports."),
     "carriage": (carriage, 2, "asis", "Floor down. Supports only under the hat over the MGN block. 40% infill."),
     "pinion_roller": (pinion_roller, 2, "back", "Roller face down. 100% infill, 0.12 mm layers."),
-    "spacer": (spacer, 32, "asis", "Print a batch of 32 (or buy 3x5x2 mm nylon spacers)."),
+    "idler": (lambda: idler().translate((0, -IDL_Y, -IDL_Z[0])), 2, "asis", "Lip down. 100% infill, 0.12 mm layers."),
+    "spacer": (spacer, 12, "asis", "Print 12 (2 per MR63 wheel)."),
 }
 
 
 if __name__ == "__main__":
     for d in ("step", "stl_print", "assembly"):
         os.makedirs(f"{OUT}/{d}", exist_ok=True)
-    print(f"travel {TRAVEL:.2f} mm each way = {TRAVEL / (2 * math.pi * PIN_R):.2f} pinion turns")
+    print(f"carriage travel {TRAVEL:.2f} mm each way = {TRAVEL / (2 * math.pi * PIN_R):.2f} pinion turns; "
+          f"plates move {PLATE_TRAVEL:.0f} mm")
 
     for n, (fn, qty, how, note) in PRINT.items():
         s = fn()
@@ -541,7 +566,7 @@ if __name__ == "__main__":
         print(f"{n:16s} x{qty}  solids={nsol}  print {bb.xlen:6.1f} x {bb.ylen:5.1f} x {bb.zlen:5.1f}  ({how})")
 
     colors = {"fixed": (0.75, 0.75, 0.78), "L": (0.95, 0.85, 0.1), "R": (0.25, 0.25, 0.25),
-              "C": (0.92, 0.92, 0.9), "P": (0.15, 0.15, 0.15)}
+              "C": (0.92, 0.92, 0.9), "P": (0.15, 0.15, 0.15), "I": (0.15, 0.15, 0.15)}
     asm = cq.Assembly(name="servo_box")
     report = []
     shells = {"shell_lower": (shell_lower(), "fixed"), "shell_upper": (shell_upper(), "fixed"),
